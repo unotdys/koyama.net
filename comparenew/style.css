@@ -94,11 +94,30 @@ button.tile { cursor: zoom-in; }
 .tile img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
 @media (max-width: 600px) { :root { --tile: 78px; } .grid .rowhead { font-size: 12px; } }
 
-/* Compare two */
-.compare { max-width: 760px; margin: 0 auto; padding: 0 16px; }
-.cmp-head, .cmp-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.cmp-head { position: sticky; top: 0; background: var(--bg); padding: 10px 0; z-index: 2; text-align: center; font-weight: 600; font-size: 18px; }
-.cmp-age { text-align: center; color: var(--muted); font-size: 14px; margin: 22px 0 8px; letter-spacing: .04em; text-transform: uppercase; }
+/* Compare (two or more people) */
+.compare {
+  --n: 2; --gap: 16px; --cmp-min: 140px;
+  max-width: min(100%, calc(var(--n) * 360px + 32px)); margin: 0 auto; padding: 0 16px;
+}
+.compare.many { --gap: 10px; }
+.compare.scrolls { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.cmp-inner { min-width: 100%; width: max-content; }
+.compare:not(.scrolls) .cmp-inner { width: auto; }
+.cmp-head, .cmp-row { display: grid; grid-template-columns: repeat(var(--n), minmax(var(--cmp-min), 1fr)); gap: var(--gap); }
+.compare:not(.scrolls) .cmp-head { position: sticky; top: 0; }
+.cmp-head { background: var(--bg); padding: 10px 0; z-index: 2; text-align: center; font-weight: 600; font-size: 18px; }
+.compare.many .cmp-head { font-size: 15px; }
+.cmp-age { color: var(--muted); font-size: 14px; margin: 22px 0 8px; letter-spacing: .04em; text-transform: uppercase; text-align: center; }
+.compare.scrolls .cmp-age { text-align: left; }
+.compare.scrolls .cmp-age span { position: sticky; left: 0; }
+.cell { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cell-name { font-size: 12px; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 600px) {
+  .compare { --gap: 10px; --cmp-min: 76px; padding: 0 12px; }
+  .compare.many { --gap: 6px; }
+  .cmp-head { font-size: 16px; }
+  .compare.many .cmp-head { font-size: 13px; }
+}
 .frame {
   aspect-ratio: 10 / 13; border-radius: var(--radius); overflow: hidden; background: var(--empty);
   border: 0; padding: 0; width: 100%; display: flex; align-items: center; justify-content: center;

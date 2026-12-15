@@ -13,13 +13,13 @@
     <p id="caption" class="caption"></p>
   </header>
 
-  <section class="picker" aria-label="Choose two people to compare">
-    <p class="hint" id="hint">Pick any two people to see them side by side at the same ages.</p>
+  <section class="picker" aria-label="Choose people to compare">
+    <p class="hint" id="hint">Pick two or more people to see them side by side at the same ages.</p>
     <div id="people" class="people" role="group"></div>
     <div class="modes">
       <button id="show-all" class="mode" type="button">Show everyone</button>
       <label class="only-both" id="only-both-wrap" hidden>
-        <input type="checkbox" id="only-both"> Only ages where both have a photo
+        <input type="checkbox" id="only-both"> <span id="only-both-text">Only ages where both have a photo</span>
       </label>
     </div>
   </section>

@@ -3,7 +3,7 @@
   'use strict';
 
   var data = null;
-  var selected = [];          // up to two person ids
+  var selected = [];          // person ids, in the order they were picked
   var onlyBoth = false;
 
   var $ = function (id) { return document.getElementById(id); };
@@ -60,10 +60,7 @@
   function toggle(id) {
     var i = selected.indexOf(id);
     if (i >= 0) selected.splice(i, 1);
-    else {
-      selected.push(id);
-      if (selected.length > 2) selected.shift();
-    }
+    else selected.push(id);
     update();
   }
 
@@ -97,30 +94,47 @@
     wrap.appendChild(g);
   }
 
-  /* ---------- compare two ---------- */
+  /* ---------- compare (two or more people) ---------- */
   function renderCompare() {
     var box = $('compare');
     box.innerHTML = '';
-    var a = person(selected[0]), b = person(selected[1]);
-    box.appendChild(el('div', { class: 'cmp-head' }, [el('div', { text: a.name }), el('div', { text: b.name })]));
+    var ps = selected.map(person);
+    var n = ps.length;
+    var many = n >= 3;
+    var size = many ? 'thumb' : 'display';
+    box.style.setProperty('--n', n);
+    box.classList.toggle('many', many);
+    var inner = el('div', { class: 'cmp-inner' });
+    inner.appendChild(el('div', { class: 'cmp-head' }, ps.map(function (p) { return el('div', { text: p.name }); })));
     var shown = 0;
     data.ages.forEach(function (ag) {
-      var pa = photo(a.id, ag.id), pb = photo(b.id, ag.id);
-      if (!pa && !pb) return;
-      if (onlyBoth && !(pa && pb)) return;
+      var have = ps.filter(function (p) { return photo(p.id, ag.id); }).length;
+      if (!have) return;
+      if (onlyBoth && have < n) return;
       shown++;
-      box.appendChild(el('div', { class: 'cmp-age', text: ag.label }));
-      box.appendChild(el('div', { class: 'cmp-row' }, [frame(a, ag), frame(b, ag)]));
+      inner.appendChild(el('div', { class: 'cmp-age' }, [el('span', { text: ag.label })]));
+      inner.appendChild(el('div', { class: 'cmp-row' }, ps.map(function (p) { return frame(p, ag, size, many); })));
     });
-    if (!shown) box.appendChild(el('p', { class: 'empty-note', text: 'No matching ages yet.' }));
+    if (!shown) inner.appendChild(el('p', { class: 'empty-note', text: 'No matching ages yet.' }));
+    box.appendChild(inner);
+    fitCompare();
   }
-  function frame(p, ag) {
-    var im = img(p.id, ag.id, 'display');
-    if (!im) return el('div', { class: 'frame', text: 'No photo yet' });
-    return el('button', {
-      class: 'frame', type: 'button', 'aria-label': p.name + ', ' + ag.label,
-      onclick: function () { openLightbox(p.id, ag.id); }
-    }, [im]);
+  function fitCompare() {
+    var box = $('compare');
+    box.classList.remove('scrolls');
+    var inner = box.querySelector('.cmp-inner');
+    if (inner && inner.scrollWidth > box.clientWidth + 1) box.classList.add('scrolls');
+  }
+  function frame(p, ag, size, caption) {
+    var im = img(p.id, ag.id, size);
+    var f = im
+      ? el('button', {
+          class: 'frame', type: 'button', 'aria-label': p.name + ', ' + ag.label,
+          onclick: function () { openLightbox(p.id, ag.id); }
+        }, [im])
+      : el('div', { class: 'frame', text: 'No photo yet' });
+    if (!caption) return f;
+    return el('div', { class: 'cell' }, [f, el('div', { class: 'cell-name', text: p.name })]);
   }
 
   /* ---------- lightbox ---------- */
@@ -137,15 +151,16 @@
   /* ---------- state ---------- */
   function update() {
     renderPeople();
-    var comparing = selected.length === 2;
+    var comparing = selected.length >= 2;
     $('grid').hidden = comparing;
     $('compare').hidden = !comparing;
     $('only-both-wrap').hidden = !comparing;
     $('show-all').disabled = !comparing && selected.length === 0;
     $('show-all').textContent = comparing ? 'Show everyone' : (selected.length ? 'Clear selection' : 'Showing everyone');
     $('hint').textContent = comparing
-      ? 'Tap a photo to see it larger. Tap a name to swap someone out.'
-      : (selected.length === 1 ? 'Now pick one more person.' : 'Pick any two people to see them side by side at the same ages.');
+      ? 'Tap a photo to see it larger. Tap a name to add or remove someone.'
+      : (selected.length === 1 ? 'Now pick at least one more person.' : 'Pick two or more people to see them side by side at the same ages.');
+    $('only-both-text').textContent = selected.length > 2 ? 'Only ages where everyone picked has a photo' : 'Only ages where both have a photo';
     if (comparing) renderCompare();
     var h = comparing ? '#compare=' + selected.join(',') : '';
     if (location.hash !== h) history.replaceState(null, '', h || location.pathname + location.search);
@@ -154,7 +169,7 @@
   function readHash() {
     var m = /compare=([^&]+)/.exec(location.hash);
     if (!m) return;
-    selected = m[1].split(',').filter(function (id) { return person(id); }).slice(0, 2);
+    selected = m[1].split(',').filter(function (id, i, a) { return person(id) && a.indexOf(id) === i; });
   }
 
   $('show-all').addEventListener('click', function () { selected = []; update(); });
@@ -162,6 +177,7 @@
   $('lb-close').addEventListener('click', closeLightbox);
   $('lightbox').addEventListener('click', function (e) { if (e.target.id === 'lightbox') closeLightbox(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeLightbox(); });
+  window.addEventListener('resize', function () { if (!$('compare').hidden) fitCompare(); });
 
   fetch('site.json', { cache: 'no-cache' }).then(function (r) { return r.json(); }).then(function (d) {
     data = d;
